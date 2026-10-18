@@ -1,0 +1,6 @@
+{
+  "name": "Chronos: Historical Time Travel Portrait Studio",
+  "description": "Step through the temporal rift. Upload a photo or portrait to be authentically transported across historical eras—from Ancient Egypt and Renaissance Florence to the Roaring Twenties and beyond—with AI facial analysis, historical style synthesis, and custom prompt editing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
