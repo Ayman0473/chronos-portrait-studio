@@ -1,0 +1,96 @@
+import type { FaceAnalysis } from '../types/chronos.ts';
+
+export const STORAGE_KEY = 'chronos_temporal_state_v1';
+export const AUTOSAVE_SETTING_KEY = 'chronos_autosave_enabled';
+
+export interface SavedTemporalState {
+  selectedImage: string | null;
+  eraId: string;
+  customPrompt: string;
+  styleMode: 'photorealistic' | 'period_authentic_art' | 'cinematic_film';
+  analysis?: FaceAnalysis | null;
+  autoSaveEnabled: boolean;
+  lastSavedTimestamp: number;
+}
+
+export function isAutoSaveEnabled(): boolean {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return true; // Default to true
+  }
+  try {
+    const val = window.localStorage.getItem(AUTOSAVE_SETTING_KEY);
+    return val === null ? true : val === 'true';
+  } catch {
+    return true;
+  }
+}
+
+export function setAutoSaveEnabled(enabled: boolean): void {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return;
+  }
+  try {
+    window.localStorage.setItem(AUTOSAVE_SETTING_KEY, String(enabled));
+  } catch (e) {
+    console.warn('Could not persist auto-save setting to localStorage', e);
+  }
+}
+
+export function saveTemporalState(state: SavedTemporalState): boolean {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return false;
+  }
+  try {
+    const payload = JSON.stringify({
+      ...state,
+      lastSavedTimestamp: Date.now()
+    });
+    window.localStorage.setItem(STORAGE_KEY, payload);
+    return true;
+  } catch {
+    // If quota exceeded due to large image payload, try saving metadata, era, and prompt without the image
+    try {
+      const fallbackPayload = JSON.stringify({
+        ...state,
+        selectedImage: null,
+        lastSavedTimestamp: Date.now()
+      });
+      window.localStorage.setItem(STORAGE_KEY, fallbackPayload);
+      return true;
+    } catch (fallbackError) {
+      console.warn('Could not save temporal state to localStorage', fallbackError);
+      return false;
+    }
+  }
+}
+
+export function loadTemporalState(): SavedTemporalState | null {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return null;
+  }
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.eraId === 'string') {
+      return parsed as SavedTemporalState;
+    }
+    return null;
+  } catch (e) {
+    console.warn('Could not load temporal state from localStorage', e);
+    return null;
+  }
+}
+
+export function clearTemporalState(): boolean {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return false;
+  }
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+    return true;
+  } catch (e) {
+    console.warn('Could not clear temporal state from localStorage', e);
+    return false;
+  }
+}

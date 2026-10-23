@@ -1,14 +1,22 @@
 import React, { useState } from 'react';
-import { Compass, Volume2, VolumeX, Sparkles, HelpCircle, ShieldCheck } from 'lucide-react';
+import { Compass, Volume2, VolumeX, Sparkles, HelpCircle, ShieldCheck, Settings, Save } from 'lucide-react';
 import { sound } from '../utils/audio.ts';
 
 interface HeaderProps {
   currentYear: number;
   onOpenHelp: () => void;
+  onOpenSettings: () => void;
   activeTravelCount: number;
+  autoSaveEnabled: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = ({ currentYear, onOpenHelp, activeTravelCount }) => {
+export const Header: React.FC<HeaderProps> = ({
+  currentYear,
+  onOpenHelp,
+  onOpenSettings,
+  activeTravelCount,
+  autoSaveEnabled
+}) => {
   const [audioActive, setAudioActive] = useState(sound.enabled);
 
   const toggleAudio = () => {
@@ -57,6 +65,14 @@ export const Header: React.FC<HeaderProps> = ({ currentYear, onOpenHelp, activeT
             </div>
           )}
 
+          {/* Auto-Save Indicator Badge */}
+          {autoSaveEnabled && (
+            <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950/40 border border-emerald-800/40 text-[11px] font-mono text-emerald-400">
+              <Save className="w-3 h-3" />
+              <span>Auto-Save</span>
+            </div>
+          )}
+
           {/* Sound Toggle */}
           <button
             type="button"
@@ -70,6 +86,23 @@ export const Header: React.FC<HeaderProps> = ({ currentYear, onOpenHelp, activeT
           >
             {audioActive ? <Volume2 className="w-4 h-4 text-amber-400" /> : <VolumeX className="w-4 h-4" />}
             <span className="hidden md:inline font-mono">{audioActive ? 'Sound On' : 'Muted'}</span>
+          </button>
+
+          {/* Settings modal button */}
+          <button
+            type="button"
+            onClick={() => {
+              sound.playTick();
+              onOpenSettings();
+            }}
+            aria-label="Open Studio Settings"
+            className="p-2 rounded-lg bg-slate-900/60 border border-slate-800 text-slate-300 hover:text-amber-300 hover:border-amber-500/40 transition-all flex items-center gap-1.5 text-xs font-mono relative"
+          >
+            <Settings className="w-4 h-4" />
+            <span className="hidden sm:inline">Settings</span>
+            {autoSaveEnabled && (
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 absolute top-1 right-1" />
+            )}
           </button>
 
           {/* Help modal */}

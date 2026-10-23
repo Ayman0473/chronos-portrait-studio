@@ -8,10 +8,19 @@ import { PromptEditor } from './components/PromptEditor.tsx';
 import { PassportModal } from './components/PassportModal.tsx';
 import { TimelineGallery } from './components/TimelineGallery.tsx';
 import { GuideModal } from './components/GuideModal.tsx';
+import { TemporalDistanceTimeline } from './components/TemporalDistanceTimeline.tsx';
+import { SettingsModal } from './components/SettingsModal.tsx';
 import { HISTORICAL_ERAS } from './data/eras.ts';
 import { SAMPLE_PORTRAITS, SamplePortrait } from './data/samplePortraits.ts';
 import { HistoricalEra, FaceAnalysis, TimeTravelRecord } from './types/chronos.ts';
 import { sound } from './utils/audio.ts';
+import {
+  isAutoSaveEnabled,
+  setAutoSaveEnabled,
+  saveTemporalState,
+  loadTemporalState,
+  clearTemporalState
+} from './utils/storage.ts';
 import { AlertCircle, X, Sparkles } from 'lucide-react';
 
 export default function App() {
@@ -126,14 +135,65 @@ export default function App() {
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [editHistory, setEditHistory] = useState<string[]>(['Initial timeline synthesis in Florence']);
 
+  const initialEgyptSvg = `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+    <defs>
+      <radialGradient id="egyptBg" cx="50%" cy="50%" r="70%">
+        <stop offset="30%" stop-color="#78350f"/>
+        <stop offset="70%" stop-color="#291807"/>
+        <stop offset="100%" stop-color="#0c0702"/>
+      </radialGradient>
+      <linearGradient id="lapisCollar" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#d97706"/>
+        <stop offset="25%" stop-color="#1d4ed8"/>
+        <stop offset="50%" stop-color="#fbbf24"/>
+        <stop offset="75%" stop-color="#0284c7"/>
+        <stop offset="100%" stop-color="#d97706"/>
+      </linearGradient>
+      <linearGradient id="sheerLinen" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#fefce8" stop-opacity="0.95"/>
+        <stop offset="100%" stop-color="#fde047" stop-opacity="0.7"/>
+      </linearGradient>
+    </defs>
+    <rect width="600" height="600" fill="url(#egyptBg)"/>
+    <rect x="60" y="40" width="100" height="520" fill="#451a03" opacity="0.6"/>
+    <circle cx="110" cy="110" r="16" fill="#d97706" opacity="0.4"/>
+    <circle cx="110" cy="170" r="12" fill="#d97706" opacity="0.4"/>
+    <circle cx="480" cy="160" r="70" fill="#f59e0b" opacity="0.25"/>
+    <path d="M 140 600 C 140 430 210 390 300 390 C 390 390 460 430 460 600 Z" fill="url(#sheerLinen)"/>
+    <path d="M 190 380 Q 300 480 410 380 C 430 430 400 490 300 500 C 200 490 170 430 190 380 Z" fill="url(#lapisCollar)"/>
+    <rect x="260" y="300" width="80" height="110" fill="#ea580c" rx="15"/>
+    <ellipse cx="300" cy="245" rx="90" ry="115" fill="#ea580c"/>
+    <ellipse cx="290" cy="235" rx="72" ry="92" fill="#fdba74" opacity="0.9"/>
+    <path d="M 190 230 C 180 110 420 110 410 230 C 420 340 395 380 385 410 C 370 350 395 240 300 240 C 205 240 230 350 215 410 C 205 380 180 340 190 230 Z" fill="#1c1917"/>
+    <rect x="210" y="165" width="180" height="12" rx="4" fill="#fbbf24"/>
+    <circle cx="300" cy="160" r="7" fill="#dc2626"/>
+    <path d="M 230 220 Q 255 208 280 220 L 290 216" stroke="#09090b" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <path d="M 320 220 Q 345 208 370 220 L 380 216" stroke="#09090b" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <ellipse cx="258" cy="226" rx="14" ry="8" fill="#ffffff"/>
+    <circle cx="260" cy="226" r="6" fill="#18181b"/>
+    <ellipse cx="342" cy="226" rx="14" ry="8" fill="#ffffff"/>
+    <circle cx="340" cy="226" r="6" fill="#18181b"/>
+    <path d="M 300 220 L 295 265 L 306 265" stroke="#9a3412" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M 280 302 Q 300 310 320 302" stroke="#991b1b" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+    <circle cx="300" cy="300" r="275" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-opacity="0.2" stroke-dasharray="8 12"/>
+  </svg>`)}`;
+
   const [records, setRecords] = useState<TimeTravelRecord[]>([
     {
       id: 'rec-init-florence',
-      timestamp: Date.now(),
+      timestamp: Date.now() - 3600000,
       originalImage: defaultSample.imageDataUri,
       generatedImage: generatedImage!,
       era: HISTORICAL_ERAS[3],
       lore: 'Archived in Florence, 1505 CE. The subject stands inside an artisan workshop overlooking the Arno river, garbed in tailored Florentine velvet doublet with hand-embroidered gold trim.'
+    },
+    {
+      id: 'rec-init-egypt',
+      timestamp: Date.now() - 7200000,
+      originalImage: defaultSample.imageDataUri,
+      generatedImage: initialEgyptSvg,
+      era: HISTORICAL_ERAS[0],
+      lore: 'Archived in Thebes, 1350 BCE. Subject attired as royal court scribe beside carved limestone pillars at sunset, adorned in pleated linen kalasiris and lapis collar.'
     }
   ]);
   const [activeRecordId, setActiveRecordId] = useState<string | null>('rec-init-florence');
@@ -142,7 +202,86 @@ export default function App() {
   const [generationModelUsed, setGenerationModelUsed] = useState<string>('gemini-nano-banana-2.1');
   const [isPassportOpen, setIsPassportOpen] = useState<boolean>(false);
   const [isGuideOpen, setIsGuideOpen] = useState<boolean>(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+  const [autoSaveEnabled, setAutoSaveEnabledState] = useState<boolean>(isAutoSaveEnabled);
+  const [lastSavedTime, setLastSavedTime] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Restore state from localStorage on initial mount if auto-save is enabled
+  useEffect(() => {
+    const saved = loadTemporalState();
+    if (saved) {
+      setAutoSaveEnabledState(saved.autoSaveEnabled);
+      if (saved.autoSaveEnabled) {
+        if (saved.selectedImage) setSelectedImage(saved.selectedImage);
+        if (saved.eraId) {
+          const matchedEra = HISTORICAL_ERAS.find((e) => e.id === saved.eraId);
+          if (matchedEra) setSelectedEra(matchedEra);
+        }
+        if (typeof saved.customPrompt === 'string') setCustomPrompt(saved.customPrompt);
+        if (saved.styleMode) setStyleMode(saved.styleMode);
+        if (saved.analysis) setAnalysis(saved.analysis);
+        if (saved.lastSavedTimestamp) setLastSavedTime(saved.lastSavedTimestamp);
+      }
+    }
+  }, []);
+
+  // Debounced auto-save effect
+  useEffect(() => {
+    if (!autoSaveEnabled) return;
+
+    const timer = setTimeout(() => {
+      saveTemporalState({
+        selectedImage,
+        eraId: selectedEra.id,
+        customPrompt,
+        styleMode,
+        analysis,
+        autoSaveEnabled,
+        lastSavedTimestamp: Date.now()
+      });
+      setLastSavedTime(Date.now());
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [selectedImage, selectedEra, customPrompt, styleMode, analysis, autoSaveEnabled]);
+
+  const handleToggleAutoSave = (enabled: boolean) => {
+    setAutoSaveEnabledState(enabled);
+    setAutoSaveEnabled(enabled);
+    if (enabled) {
+      saveTemporalState({
+        selectedImage,
+        eraId: selectedEra.id,
+        customPrompt,
+        styleMode,
+        analysis,
+        autoSaveEnabled: true,
+        lastSavedTimestamp: Date.now()
+      });
+      setLastSavedTime(Date.now());
+    }
+  };
+
+  const handleClearSavedState = () => {
+    clearTemporalState();
+    setLastSavedTime(null);
+    setCustomPrompt('');
+    setSelectedEra(HISTORICAL_ERAS[3]);
+  };
+
+  const handleManualSave = () => {
+    saveTemporalState({
+      selectedImage,
+      eraId: selectedEra.id,
+      customPrompt,
+      styleMode,
+      analysis,
+      autoSaveEnabled,
+      lastSavedTimestamp: Date.now()
+    });
+    setLastSavedTime(Date.now());
+  };
 
   // Handle image selection
   const handleImageSelected = (dataUri: string, sampleInfo?: SamplePortrait) => {
@@ -335,7 +474,9 @@ export default function App() {
       <Header
         currentYear={selectedEra.year}
         onOpenHelp={() => setIsGuideOpen(true)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
         activeTravelCount={records.length}
+        autoSaveEnabled={autoSaveEnabled}
       />
 
       {/* Error notification banner */}
@@ -408,6 +549,13 @@ export default function App() {
           onCustomPromptChange={setCustomPrompt}
         />
 
+        {/* Chronological Distance & Flight Vector Timeline */}
+        <TemporalDistanceTimeline
+          selectedEra={selectedEra}
+          currentYear={2026}
+          onSelectWaypointEra={setSelectedEra}
+        />
+
         {/* 3. Step 3: Temporal Observation Rift (Before/After Split Slider) */}
         <TimeTravelCanvas
           originalImage={selectedImage}
@@ -466,6 +614,17 @@ export default function App() {
       <GuideModal
         isOpen={isGuideOpen}
         onClose={() => setIsGuideOpen(false)}
+      />
+
+      {/* Settings Modal */}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        autoSaveEnabled={autoSaveEnabled}
+        onToggleAutoSave={handleToggleAutoSave}
+        onClearSavedState={handleClearSavedState}
+        onManualSave={handleManualSave}
+        lastSavedTime={lastSavedTime}
       />
     </div>
   );
