@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { TimeTravelRecord } from '../types/chronos.ts';
 import { sound } from '../utils/audio.ts';
+import { downloadHistoricalPortrait, ExportFormat } from '../utils/exportImage.ts';
 
 interface TimelineComparisonCardProps {
   record: TimeTravelRecord;
@@ -38,7 +39,30 @@ export const TimelineComparisonCard: React.FC<TimelineComparisonCardProps> = ({
   const [cardMode, setCardMode] = useState<'dual' | 'slider'>(initialLayoutMode);
   const [sliderPosition, setSliderPosition] = useState<number>(50); // percentage 0 - 100
   const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [isExporting, setIsExporting] = useState<boolean>(false);
+  const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
   const sliderContainerRef = useRef<HTMLDivElement>(null);
+
+  const handleDownload = async (format: ExportFormat) => {
+    setIsExporting(true);
+    sound.playTick();
+    try {
+      const res = await downloadHistoricalPortrait(record.generatedImage, {
+        format,
+        eraId: record.era.id,
+        eraName: record.era.name,
+        eraYear: record.era.displayYear,
+        resolution: '1024',
+        quality: 0.95
+      });
+      if (res.success) {
+        sound.playSuccess();
+      }
+    } finally {
+      setIsExporting(false);
+      setShowExportMenu(false);
+    }
+  };
 
   // Calculate chronological distance
   const currentYear = 2026;
@@ -183,14 +207,45 @@ export const TimelineComparisonCard: React.FC<TimelineComparisonCardProps> = ({
             <Eye className="w-3.5 h-3.5" />
           </button>
 
-          <a
-            href={record.generatedImage}
-            download={`chronos_${record.era.id}_historical.png`}
-            className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors"
-            title="Download historical synthesized portrait"
-          >
-            <Download className="w-3.5 h-3.5" />
-          </a>
+          {/* High-Quality Download Menu */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                sound.playTick();
+                setShowExportMenu(!showExportMenu);
+              }}
+              disabled={isExporting}
+              className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-amber-300 transition-colors flex items-center gap-1"
+              title="Download portrait as high-quality PNG or JPEG"
+            >
+              <Download className={`w-3.5 h-3.5 ${isExporting ? 'animate-bounce text-amber-400' : ''}`} />
+            </button>
+
+            {showExportMenu && (
+              <div className="absolute right-0 top-full mt-1.5 w-48 p-2 rounded-xl bg-slate-950 border border-amber-500/30 shadow-2xl z-50 animate-fade-in text-xs font-mono">
+                <div className="text-[10px] uppercase text-slate-400 font-bold px-2 py-1 border-b border-slate-800 mb-1">
+                  Export Portrait
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDownload('png')}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-amber-500/20 text-slate-200 hover:text-amber-300 flex items-center justify-between transition-colors"
+                >
+                  <span>Lossless PNG</span>
+                  <span className="text-[9px] text-amber-400/80 bg-amber-950/50 px-1 rounded">HD</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDownload('jpeg')}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-amber-500/20 text-slate-200 hover:text-amber-300 flex items-center justify-between transition-colors"
+                >
+                  <span>95% Quality JPEG</span>
+                  <span className="text-[9px] text-cyan-400/80 bg-cyan-950/50 px-1 rounded">JPG</span>
+                </button>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"

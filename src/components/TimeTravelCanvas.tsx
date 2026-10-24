@@ -1,7 +1,26 @@
-import React, { useState } from 'react';
-import { Sparkles, Download, Maximize2, RefreshCw, FileText, SplitSquareVertical, SlidersHorizontal } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  Sparkles,
+  Download,
+  Maximize2,
+  RefreshCw,
+  FileText,
+  SplitSquareVertical,
+  SlidersHorizontal,
+  ChevronDown,
+  Check,
+  FileImage,
+  Layers,
+  Sparkle,
+  Image as ImageIcon
+} from 'lucide-react';
 import { HistoricalEra } from '../types/chronos.ts';
 import { sound } from '../utils/audio.ts';
+import {
+  downloadHistoricalPortrait,
+  ExportFormat,
+  ExportResolution
+} from '../utils/exportImage.ts';
 
 interface TimeTravelCanvasProps {
   originalImage: string | null;
@@ -13,6 +32,7 @@ interface TimeTravelCanvasProps {
   onOpenPassport: () => void;
   canGenerate: boolean;
   modelUsed?: string;
+  subjectName?: string;
 }
 
 export const TimeTravelCanvas: React.FC<TimeTravelCanvasProps> = ({
@@ -24,11 +44,39 @@ export const TimeTravelCanvas: React.FC<TimeTravelCanvasProps> = ({
   onGenerate,
   onOpenPassport,
   canGenerate,
-  modelUsed = 'gemini-nano-banana-2.1'
+  modelUsed = 'gemini-nano-banana-2.1',
+  subjectName
 }) => {
   const [sliderPos, setSliderPos] = useState(50);
   const [isDraggingSlider, setIsDraggingSlider] = useState(false);
   const [showSplit, setShowSplit] = useState(true);
+
+  // Download export state
+  const [showDownloadMenu, setShowDownloadMenu] = useState(false);
+  const [exportFormat, setExportFormat] = useState<ExportFormat>('png');
+  const [exportResolution, setExportResolution] = useState<ExportResolution>('1024');
+  const [isExporting, setIsExporting] = useState(false);
+  const [downloadFeedback, setDownloadFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  const downloadMenuRef = useRef<HTMLDivElement>(null);
+
+  // Close download dropdown if clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (downloadMenuRef.current && !downloadMenuRef.current.contains(e.target as Node)) {
+        setShowDownloadMenu(false);
+      }
+    };
+    if (showDownloadMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showDownloadMenu]);
 
   const handleSliderMove = (e: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -38,13 +86,46 @@ export const TimeTravelCanvas: React.FC<TimeTravelCanvasProps> = ({
     setSliderPos(percentage);
   };
 
-  const handleDownload = () => {
-    if (!generatedImage) return;
-    sound.playSuccess();
-    const link = document.createElement('a');
-    link.href = generatedImage;
-    link.download = `chronos_${era.id}_${Date.now()}.png`;
-    link.click();
+  const handleExportDownload = async (targetFormat: ExportFormat = exportFormat, targetRes: ExportResolution = exportResolution) => {
+    if (!generatedImage || isExporting) return;
+    setIsExporting(true);
+    sound.playTick();
+
+    try {
+      const result = await downloadHistoricalPortrait(generatedImage, {
+        format: targetFormat,
+        resolution: targetRes,
+        eraId: era.id,
+        eraName: era.name,
+        eraYear: era.displayYear,
+        subjectName,
+        quality: 0.95
+      });
+
+      if (result.success) {
+        sound.playSuccess();
+        setDownloadFeedback({
+          type: 'success',
+          text: `Saved ${result.filename} (${result.sizeKb} KB, ${result.width}x${result.height})`
+        });
+      } else {
+        setDownloadFeedback({
+          type: 'error',
+          text: result.error || 'Failed to download portrait file'
+        });
+      }
+    } catch (err) {
+      setDownloadFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Export failed'
+      });
+    } finally {
+      setIsExporting(false);
+      setShowDownloadMenu(false);
+      setTimeout(() => {
+        setDownloadFeedback(null);
+      }, 4500);
+    }
   };
 
   return (
@@ -65,44 +146,206 @@ export const TimeTravelCanvas: React.FC<TimeTravelCanvasProps> = ({
           </p>
         </div>
 
-        {generatedImage && originalImage && (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                sound.playTick();
-                setShowSplit(!showSplit);
-              }}
-              className={`px-2.5 py-1 rounded-lg border text-xs font-mono flex items-center gap-1.5 transition-colors ${
-                showSplit
-                  ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
-                  : 'bg-slate-900 border-slate-800 text-slate-400'
-              }`}
-            >
-              <SplitSquareVertical className="w-3.5 h-3.5" />
-              <span>{showSplit ? 'Split View' : 'Full Result'}</span>
-            </button>
+        {generatedImage && (
+          <div className="flex items-center gap-2 relative">
+            {originalImage && (
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playTick();
+                  setShowSplit(!showSplit);
+                }}
+                className={`px-2.5 py-1.5 rounded-lg border text-xs font-mono flex items-center gap-1.5 transition-colors ${
+                  showSplit
+                    ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
+                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <SplitSquareVertical className="w-3.5 h-3.5" />
+                <span>{showSplit ? 'Split View' : 'Full Result'}</span>
+              </button>
+            )}
 
             <button
               type="button"
               onClick={onOpenPassport}
-              className="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-mono flex items-center gap-1.5 transition-colors"
+              className="px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-mono flex items-center gap-1.5 transition-colors"
             >
               <FileText className="w-3.5 h-3.5" />
               <span>Temporal Visa</span>
             </button>
 
-            <button
-              type="button"
-              onClick={handleDownload}
-              className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition-colors"
-              title="Download High-Res Historical Portrait"
-            >
-              <Download className="w-4 h-4" />
-            </button>
+            {/* High-Quality Download Dropdown Menu */}
+            <div className="relative" ref={downloadMenuRef}>
+              <div className="flex items-center rounded-lg bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-bold text-xs shadow-[0_0_15px_rgba(217,119,6,0.25)] transition-all">
+                <button
+                  type="button"
+                  onClick={() => handleExportDownload(exportFormat, exportResolution)}
+                  disabled={isExporting}
+                  className="px-3 py-1.5 flex items-center gap-1.5 transition-opacity disabled:opacity-60"
+                  title={`Download high-quality ${exportFormat.toUpperCase()} portrait (${exportResolution === '2048' ? '2K' : 'HD'})`}
+                >
+                  <Download className={`w-3.5 h-3.5 ${isExporting ? 'animate-bounce' : ''}`} />
+                  <span>Download {exportFormat.toUpperCase()}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playTick();
+                    setShowDownloadMenu(!showDownloadMenu);
+                  }}
+                  className="px-1.5 py-1.5 border-l border-amber-700/50 hover:bg-amber-500 text-slate-950 transition-colors rounded-r-lg"
+                  title="Choose export format (JPEG/PNG) and resolution"
+                >
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Download Configuration Popover */}
+              {showDownloadMenu && (
+                <div className="absolute right-0 top-full mt-2 w-72 p-3.5 rounded-xl bg-[#121622] border border-amber-500/40 shadow-2xl z-50 animate-fade-in text-slate-200">
+                  <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-800">
+                    <span className="text-xs font-semibold text-amber-300 font-heading flex items-center gap-1.5">
+                      <ImageIcon className="w-3.5 h-3.5" /> Export Historical Portrait
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-400">High-Res Device Save</span>
+                  </div>
+
+                  {/* Format Selector: PNG vs JPEG */}
+                  <div className="space-y-1.5 mb-3">
+                    <label className="text-[11px] font-mono text-slate-300 block">Select Format:</label>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playTick();
+                          setExportFormat('png');
+                        }}
+                        className={`p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all ${
+                          exportFormat === 'png'
+                            ? 'bg-amber-500/20 border-amber-500/60 text-amber-200 shadow-sm'
+                            : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold font-mono">PNG</span>
+                          {exportFormat === 'png' && <Check className="w-3 h-3 text-amber-400" />}
+                        </div>
+                        <span className="text-[10px] text-slate-400 leading-tight">Lossless & pristine</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playTick();
+                          setExportFormat('jpeg');
+                        }}
+                        className={`p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all ${
+                          exportFormat === 'jpeg'
+                            ? 'bg-amber-500/20 border-amber-500/60 text-amber-200 shadow-sm'
+                            : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold font-mono">JPEG</span>
+                          {exportFormat === 'jpeg' && <Check className="w-3 h-3 text-amber-400" />}
+                        </div>
+                        <span className="text-[10px] text-slate-400 leading-tight">95% High-Quality</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Resolution Selector: 1024x1024 vs 2048x2048 */}
+                  <div className="space-y-1.5 mb-3.5">
+                    <label className="text-[11px] font-mono text-slate-300 block">Resolution Quality:</label>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playTick();
+                          setExportResolution('1024');
+                        }}
+                        className={`px-2 py-1.5 rounded-lg border text-xs font-mono text-center transition-all ${
+                          exportResolution === '1024'
+                            ? 'bg-cyan-500/20 border-cyan-500/60 text-cyan-200'
+                            : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700'
+                        }`}
+                      >
+                        Standard HD (1024²)
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playTick();
+                          setExportResolution('2048');
+                        }}
+                        className={`px-2 py-1.5 rounded-lg border text-xs font-mono text-center transition-all ${
+                          exportResolution === '2048'
+                            ? 'bg-cyan-500/20 border-cyan-500/60 text-cyan-200'
+                            : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700'
+                        }`}
+                      >
+                        Ultra 2K (2048²)
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Direct Action Trigger Buttons */}
+                  <div className="space-y-1.5 pt-1 border-t border-slate-800/80">
+                    <button
+                      type="button"
+                      onClick={() => handleExportDownload('png', exportResolution)}
+                      disabled={isExporting}
+                      className="w-full py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs font-mono flex items-center justify-center gap-1.5 shadow-md transition-all active:scale-[0.98]"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download as PNG (Lossless)</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleExportDownload('jpeg', exportResolution)}
+                      disabled={isExporting}
+                      className="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs font-mono flex items-center justify-center gap-1.5 border border-slate-700 transition-all active:scale-[0.98]"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download as JPEG (95% Photo Quality)</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
+
+      {/* Download Status Toast / Banner */}
+      {downloadFeedback && (
+        <div
+          className={`mb-3 p-2.5 rounded-xl border text-xs font-mono flex items-center justify-between gap-2 animate-fade-in ${
+            downloadFeedback.type === 'success'
+              ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200'
+              : 'bg-red-950/60 border-red-500/40 text-red-200'
+          }`}
+        >
+          <div className="flex items-center gap-2 truncate">
+            {downloadFeedback.type === 'success' ? (
+              <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+            ) : (
+              <span className="w-2 h-2 rounded-full bg-red-400 shrink-0" />
+            )}
+            <span className="truncate">{downloadFeedback.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDownloadFeedback(null)}
+            className="text-slate-400 hover:text-white px-1 text-[11px]"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Main Visual Display */}
       <div className="relative w-full aspect-square max-w-[580px] mx-auto rounded-2xl overflow-hidden border-2 border-amber-500/30 bg-slate-950 shadow-[0_0_35px_rgba(217,119,6,0.15)] select-none">
@@ -236,23 +479,49 @@ export const TimeTravelCanvas: React.FC<TimeTravelCanvasProps> = ({
         )}
       </div>
 
-      {/* Primary Trigger when result exists to re-synthesize */}
+      {/* Primary Trigger & Export Bar when result exists */}
       {generatedImage && (
-        <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-800">
+        <div className="mt-4 flex flex-col md:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-800">
           <div className="text-xs text-slate-400 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span>Temporal likeness anchored into {era.name} archive.</span>
+            <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+            <span className="truncate">Temporal likeness anchored into {era.name} archive.</span>
           </div>
 
-          <button
-            type="button"
-            onClick={onGenerate}
-            disabled={isGenerating || !canGenerate}
-            className="w-full sm:w-auto py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-500/40 text-amber-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
-            <span>Re-synthesize Era ({modelUsed})</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+            {/* Quick PNG download */}
+            <button
+              type="button"
+              onClick={() => handleExportDownload('png', exportResolution)}
+              disabled={isExporting}
+              className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-amber-500/50 text-slate-300 hover:text-amber-300 text-xs font-mono flex items-center gap-1.5 transition-all"
+              title="Download portrait as high-resolution PNG"
+            >
+              <Download className="w-3.5 h-3.5 text-amber-400" />
+              <span>Save PNG</span>
+            </button>
+
+            {/* Quick JPEG download */}
+            <button
+              type="button"
+              onClick={() => handleExportDownload('jpeg', exportResolution)}
+              disabled={isExporting}
+              className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-amber-500/50 text-slate-300 hover:text-amber-300 text-xs font-mono flex items-center gap-1.5 transition-all"
+              title="Download portrait as high-quality 95% JPEG"
+            >
+              <Download className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Save JPEG</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onGenerate}
+              disabled={isGenerating || !canGenerate}
+              className="py-1.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-500/40 text-amber-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
+              <span>Re-synthesize ({modelUsed})</span>
+            </button>
+          </div>
         </div>
       )}
 

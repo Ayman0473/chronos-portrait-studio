@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { TimeTravelRecord } from '../types/chronos.ts';
 import { sound } from '../utils/audio.ts';
+import { downloadHistoricalPortrait, ExportFormat } from '../utils/exportImage.ts';
 import { TimelineComparisonCard } from './TimelineComparisonCard.tsx';
 
 interface TimelineGalleryProps {
@@ -39,6 +40,21 @@ export const TimelineGallery: React.FC<TimelineGalleryProps> = ({
   const [selectedRecordIds, setSelectedRecordIds] = useState<Set<string>>(
     () => new Set(records.map((r) => r.id))
   );
+
+  const handleQuickDownload = async (rec: TimeTravelRecord, format: ExportFormat = 'png') => {
+    sound.playTick();
+    const res = await downloadHistoricalPortrait(rec.generatedImage, {
+      format,
+      eraId: rec.era.id,
+      eraName: rec.era.name,
+      eraYear: rec.era.displayYear,
+      resolution: '1024',
+      quality: 0.95
+    });
+    if (res.success) {
+      sound.playSuccess();
+    }
+  };
 
   // Sync selectedRecordIds when records change (e.g. newly synthesized record added)
   useEffect(() => {
@@ -385,14 +401,14 @@ export const TimelineGallery: React.FC<TimelineGalleryProps> = ({
                       <Columns2 className="w-4 h-4 text-white" />
                     </button>
 
-                    <a
-                      href={rec.generatedImage}
-                      download={`chronos_${rec.era.id}.png`}
-                      className="p-2 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 transition-colors shadow-lg"
-                      title="Download portrait"
+                    <button
+                      type="button"
+                      onClick={() => handleQuickDownload(rec, 'png')}
+                      className="p-2 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 hover:text-amber-300 transition-colors shadow-lg"
+                      title="Download high-quality portrait (PNG)"
                     >
                       <Download className="w-4 h-4" />
-                    </a>
+                    </button>
 
                     <button
                       type="button"
