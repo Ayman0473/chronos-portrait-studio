@@ -449,6 +449,7 @@ export default function App() {
 
   const handleSelectRecord = (record: TimeTravelRecord) => {
     setSelectedEra(record.era);
+    sound.updateEraRift(record.era);
     setGeneratedImage(record.generatedImage);
     setLore(record.lore);
     setSelectedImage(record.originalImage);
@@ -533,7 +534,10 @@ export default function App() {
             modelUsed={analysisModelUsed}
             onSelectEra={(eraId) => {
               const matched = HISTORICAL_ERAS.find((e) => e.id === eraId);
-              if (matched) setSelectedEra(matched);
+              if (matched) {
+                setSelectedEra(matched);
+                sound.updateEraRift(matched);
+              }
             }}
             selectedEraId={selectedEra.id}
           />
@@ -625,6 +629,7 @@ export default function App() {
         onClearSavedState={handleClearSavedState}
         onManualSave={handleManualSave}
         lastSavedTime={lastSavedTime}
+        selectedEra={selectedEra}
       />
     </div>
   );

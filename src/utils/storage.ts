@@ -94,3 +94,73 @@ export function clearTemporalState(): boolean {
     return false;
   }
 }
+
+export const SOUND_FX_SETTING_KEY = 'chronos_sound_fx_enabled';
+export const AMBIENT_RIFT_SETTING_KEY = 'chronos_ambient_rift_enabled';
+export const AMBIENT_VOLUME_SETTING_KEY = 'chronos_ambient_volume';
+
+export function isSoundFxEnabled(): boolean {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return true;
+  }
+  try {
+    const val = window.localStorage.getItem(SOUND_FX_SETTING_KEY);
+    return val === null ? true : val === 'true';
+  } catch {
+    return true;
+  }
+}
+
+export function setSoundFxEnabled(enabled: boolean): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(SOUND_FX_SETTING_KEY, String(enabled));
+  } catch (e) {
+    console.warn('Could not persist sound fx setting', e);
+  }
+}
+
+export function isAmbientRiftEnabled(): boolean {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return false; // Default to false until user turns it on or configures it
+  }
+  try {
+    const val = window.localStorage.getItem(AMBIENT_RIFT_SETTING_KEY);
+    return val === null ? false : val === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function setAmbientRiftEnabled(enabled: boolean): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(AMBIENT_RIFT_SETTING_KEY, String(enabled));
+  } catch (e) {
+    console.warn('Could not persist ambient rift setting', e);
+  }
+}
+
+export function getAmbientVolume(): number {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return 0.35;
+  }
+  try {
+    const val = window.localStorage.getItem(AMBIENT_VOLUME_SETTING_KEY);
+    if (val === null) return 0.35;
+    const num = parseFloat(val);
+    return Number.isFinite(num) ? Math.max(0, Math.min(1, num)) : 0.35;
+  } catch {
+    return 0.35;
+  }
+}
+
+export function setAmbientVolume(vol: number): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    const clamped = Math.max(0, Math.min(1, vol));
+    window.localStorage.setItem(AMBIENT_VOLUME_SETTING_KEY, String(clamped));
+  } catch (e) {
+    console.warn('Could not persist ambient volume setting', e);
+  }
+}

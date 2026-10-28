@@ -23,17 +23,33 @@ export const EraSelector: React.FC<EraSelectorProps> = ({
   onCustomPromptChange
 }) => {
   const displacement = calculateTemporalDisplacement(selectedEra.year, 2026);
+  const [ambientActive, setAmbientActive] = React.useState(sound.ambientEnabled);
+
+  React.useEffect(() => {
+    return sound.subscribe(() => {
+      setAmbientActive(sound.ambientEnabled);
+    });
+  }, []);
 
   const handleEraClick = (era: HistoricalEra) => {
     sound.playTick();
+    sound.updateEraRift(era);
     onSelectEra(era);
+  };
+
+  const handleEraHover = (era: HistoricalEra) => {
+    if (sound.ambientEnabled && era.id !== selectedEra.id) {
+      sound.updateEraRift(era, { previewOnly: true });
+    }
   };
 
   const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const index = parseInt(e.target.value, 10);
-    if (HISTORICAL_ERAS[index]) {
+    const targetEra = HISTORICAL_ERAS[index];
+    if (targetEra) {
       sound.playTick();
-      onSelectEra(HISTORICAL_ERAS[index]);
+      sound.updateEraRift(targetEra);
+      onSelectEra(targetEra);
     }
   };
 
@@ -55,8 +71,15 @@ export const EraSelector: React.FC<EraSelectorProps> = ({
           </div>
         </div>
 
-        {/* Temporal Metric Badge */}
-        <div className="flex items-center gap-2 text-xs font-mono">
+        {/* Temporal Metric Badge & Active Rift Acoustic Telemetry */}
+        <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+          {ambientActive && (
+            <div className="px-2.5 py-1 rounded-lg bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 flex items-center gap-1.5 animate-pulse">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+              <span className="text-[10px]">Rift Drone: {selectedEra.name}</span>
+            </div>
+          )}
+
           <div className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 flex items-center gap-1.5">
             <span className="text-slate-500">Distance:</span>
             <span className="text-amber-300 font-bold">{displacement.yearsDelta.toLocaleString()} yrs</span>
@@ -91,6 +114,7 @@ export const EraSelector: React.FC<EraSelectorProps> = ({
               <span
                 key={e.id}
                 onClick={() => handleEraClick(e)}
+                onMouseEnter={() => handleEraHover(e)}
                 className={`text-[9px] font-mono cursor-pointer transition-colors ${
                   idx === currentIndex ? 'text-amber-300 font-bold' : 'text-slate-600 hover:text-slate-400'
                 }`}
@@ -111,6 +135,7 @@ export const EraSelector: React.FC<EraSelectorProps> = ({
               key={era.id}
               type="button"
               onClick={() => handleEraClick(era)}
+              onMouseEnter={() => handleEraHover(era)}
               className={`p-3 rounded-xl border text-left transition-all flex flex-col justify-between relative overflow-hidden group ${
                 isSelected
                   ? 'bg-amber-500/15 border-amber-500/80 shadow-[0_0_15px_rgba(217,119,6,0.25)]'

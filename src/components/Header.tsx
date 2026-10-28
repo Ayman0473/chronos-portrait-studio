@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Compass, Volume2, VolumeX, Sparkles, HelpCircle, ShieldCheck, Settings, Save } from 'lucide-react';
 import { sound } from '../utils/audio.ts';
 
@@ -18,13 +18,17 @@ export const Header: React.FC<HeaderProps> = ({
   autoSaveEnabled
 }) => {
   const [audioActive, setAudioActive] = useState(sound.enabled);
+  const [ambientActive, setAmbientActive] = useState(sound.ambientEnabled);
+
+  useEffect(() => {
+    return sound.subscribe(() => {
+      setAudioActive(sound.enabled);
+      setAmbientActive(sound.ambientEnabled);
+    });
+  }, []);
 
   const toggleAudio = () => {
-    sound.enabled = !sound.enabled;
-    setAudioActive(sound.enabled);
-    if (sound.enabled) {
-      sound.playTick();
-    }
+    sound.setSoundEnabled(!sound.enabled);
   };
 
   return (
@@ -78,7 +82,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={toggleAudio}
             aria-label={audioActive ? 'Disable atmospheric audio' : 'Enable atmospheric audio'}
-            className={`p-2 rounded-lg border transition-all text-xs flex items-center gap-1.5 ${
+            className={`p-2 rounded-lg border transition-all text-xs flex items-center gap-1.5 relative ${
               audioActive
                 ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
                 : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:text-slate-200'
@@ -86,6 +90,9 @@ export const Header: React.FC<HeaderProps> = ({
           >
             {audioActive ? <Volume2 className="w-4 h-4 text-amber-400" /> : <VolumeX className="w-4 h-4" />}
             <span className="hidden md:inline font-mono">{audioActive ? 'Sound On' : 'Muted'}</span>
+            {ambientActive && (
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 absolute top-1 right-1 animate-pulse" title="Ambient Time Rift Active" />
+            )}
           </button>
 
           {/* Settings modal button */}

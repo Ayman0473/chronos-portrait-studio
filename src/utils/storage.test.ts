@@ -52,3 +52,31 @@ test('clearTemporalState deletes stored record', () => {
   const loaded = loadTemporalState();
   assert.equal(loaded, null);
 });
+
+test('audio settings persist and load correctly', async () => {
+  const {
+    isSoundFxEnabled,
+    setSoundFxEnabled,
+    isAmbientRiftEnabled,
+    setAmbientRiftEnabled,
+    getAmbientVolume,
+    setAmbientVolume
+  } = await import('./storage.ts');
+
+  setSoundFxEnabled(false);
+  assert.equal(isSoundFxEnabled(), false);
+  setSoundFxEnabled(true);
+  assert.equal(isSoundFxEnabled(), true);
+
+  setAmbientRiftEnabled(true);
+  assert.equal(isAmbientRiftEnabled(), true);
+  setAmbientRiftEnabled(false);
+  assert.equal(isAmbientRiftEnabled(), false);
+
+  setAmbientVolume(0.75);
+  assert.equal(getAmbientVolume(), 0.75);
+  setAmbientVolume(1.5); // clamps to 1.0
+  assert.equal(getAmbientVolume(), 1.0);
+  setAmbientVolume(-0.2); // clamps to 0.0
+  assert.equal(getAmbientVolume(), 0.0);
+});

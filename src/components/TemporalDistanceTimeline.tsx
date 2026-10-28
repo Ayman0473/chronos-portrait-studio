@@ -220,7 +220,13 @@ export const TemporalDistanceTimeline: React.FC<TemporalDistanceTimelineProps> =
                 type="button"
                 onClick={() => {
                   sound.playTick();
+                  sound.updateEraRift(era);
                   if (onSelectWaypointEra) onSelectWaypointEra(era);
+                }}
+                onMouseEnter={() => {
+                  if (sound.ambientEnabled && era.id !== selectedEra.id) {
+                    sound.updateEraRift(era, { previewOnly: true });
+                  }
                 }}
                 title={`${era.name} (${era.displayYear}) - Click to set as target`}
                 className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full transition-all group z-10 ${
