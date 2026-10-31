@@ -11,11 +11,13 @@ import {
   MapPin,
   Check,
   Clock,
-  ArrowRight
+  ArrowRight,
+  Activity
 } from 'lucide-react';
 import { TimeTravelRecord } from '../types/chronos.ts';
 import { sound } from '../utils/audio.ts';
 import { downloadHistoricalPortrait, ExportFormat } from '../utils/exportImage.ts';
+import { calculateTemporalStability } from '../utils/temporalDrift.ts';
 
 interface TimelineComparisonCardProps {
   record: TimeTravelRecord;
@@ -42,6 +44,7 @@ export const TimelineComparisonCard: React.FC<TimelineComparisonCardProps> = ({
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
   const sliderContainerRef = useRef<HTMLDivElement>(null);
+  const stability = calculateTemporalStability(record.editCount || 0);
 
   const handleDownload = async (format: ExportFormat) => {
     setIsExporting(true);
@@ -142,7 +145,7 @@ export const TimelineComparisonCard: React.FC<TimelineComparisonCardProps> = ({
               )}
             </div>
 
-            <div className="flex items-center gap-3 text-[11px] text-slate-400 font-mono mt-0.5">
+            <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400 font-mono mt-0.5">
               <span className="flex items-center gap-1">
                 <MapPin className="w-3 h-3 text-slate-500" />
                 {record.era.location}
@@ -151,6 +154,18 @@ export const TimelineComparisonCard: React.FC<TimelineComparisonCardProps> = ({
               <span className="flex items-center gap-1 text-cyan-400/90">
                 <Clock className="w-3 h-3" />
                 Δ {distanceYears.toLocaleString()} yrs {direction === 'past' ? 'BCE/Past' : 'Future'}
+              </span>
+              <span className="text-slate-600">•</span>
+              <span
+                className="flex items-center gap-1 font-semibold"
+                style={{ color: stability.primaryColor }}
+                title={`${stability.statusLabel} (${stability.editCount} edits)`}
+              >
+                <Activity className="w-3 h-3" />
+                <span>{stability.stabilityPercent}% Stability</span>
+                {stability.editCount > 0 && (
+                  <span className="text-slate-500 font-normal">({stability.editCount} edit{stability.editCount === 1 ? '' : 's'})</span>
+                )}
               </span>
             </div>
           </div>

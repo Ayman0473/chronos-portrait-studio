@@ -9,6 +9,7 @@ import { PassportModal } from './components/PassportModal.tsx';
 import { TimelineGallery } from './components/TimelineGallery.tsx';
 import { GuideModal } from './components/GuideModal.tsx';
 import { TemporalDistanceTimeline } from './components/TemporalDistanceTimeline.tsx';
+import { TemporalDriftMeter } from './components/TemporalDriftMeter.tsx';
 import { SettingsModal } from './components/SettingsModal.tsx';
 import { HISTORICAL_ERAS } from './data/eras.ts';
 import { SAMPLE_PORTRAITS, SamplePortrait } from './data/samplePortraits.ts';
@@ -185,7 +186,9 @@ export default function App() {
       originalImage: defaultSample.imageDataUri,
       generatedImage: generatedImage!,
       era: HISTORICAL_ERAS[3],
-      lore: 'Archived in Florence, 1505 CE. The subject stands inside an artisan workshop overlooking the Arno river, garbed in tailored Florentine velvet doublet with hand-embroidered gold trim.'
+      lore: 'Archived in Florence, 1505 CE. The subject stands inside an artisan workshop overlooking the Arno river, garbed in tailored Florentine velvet doublet with hand-embroidered gold trim.',
+      editCount: 0,
+      editHistory: ['Initial timeline synthesis in Florence']
     },
     {
       id: 'rec-init-egypt',
@@ -193,7 +196,9 @@ export default function App() {
       originalImage: defaultSample.imageDataUri,
       generatedImage: initialEgyptSvg,
       era: HISTORICAL_ERAS[0],
-      lore: 'Archived in Thebes, 1350 BCE. Subject attired as royal court scribe beside carved limestone pillars at sunset, adorned in pleated linen kalasiris and lapis collar.'
+      lore: 'Archived in Thebes, 1350 BCE. Subject attired as royal court scribe beside carved limestone pillars at sunset, adorned in pleated linen kalasiris and lapis collar.',
+      editCount: 0,
+      editHistory: ['Initial timeline synthesis in Thebes']
     }
   ]);
   const [activeRecordId, setActiveRecordId] = useState<string | null>('rec-init-florence');
@@ -372,6 +377,8 @@ export default function App() {
       sound.playSuccess();
 
       // Save to history records
+      // Save to history records
+      const initialHistory = [`Displaced to ${selectedEra.name} (${selectedEra.displayYear})`];
       const newRecord: TimeTravelRecord = {
         id: `rec-${Date.now()}`,
         timestamp: Date.now(),
@@ -381,11 +388,13 @@ export default function App() {
         customPrompt,
         lore: data.lore,
         analysis: analysis || undefined,
+        editCount: 0,
+        editHistory: initialHistory
       };
 
       setRecords((prev) => [newRecord, ...prev]);
       setActiveRecordId(newRecord.id);
-      setEditHistory([`Displaced to ${selectedEra.name} (${selectedEra.displayYear})`]);
+      setEditHistory(initialHistory);
     } catch (err: any) {
       console.error('Synthesis error:', err);
       setErrorMessage(err.message || 'Failed to synthesize historical portrait');
@@ -427,14 +436,21 @@ export default function App() {
       }
       sound.playSuccess();
 
-      setEditHistory((prev) => [...prev, instruction]);
+      const newHistory = [...editHistory, instruction];
+      setEditHistory(newHistory);
 
       // Update active record in session history
       if (activeRecordId) {
         setRecords((prev) =>
           prev.map((r) =>
             r.id === activeRecordId
-              ? { ...r, generatedImage: data.editedImageUrl, lore: data.lore || r.lore }
+              ? {
+                  ...r,
+                  generatedImage: data.editedImageUrl,
+                  lore: data.lore || r.lore,
+                  editCount: (r.editCount || 0) + 1,
+                  editHistory: newHistory
+                }
               : r
           )
         );
@@ -454,6 +470,26 @@ export default function App() {
     setLore(record.lore);
     setSelectedImage(record.originalImage);
     setActiveRecordId(record.id);
+    setEditHistory(record.editHistory || [`Displaced to ${record.era.name} (${record.era.displayYear})`]);
+  };
+
+  const handleRecalibrateStability = () => {
+    sound.playSuccess();
+    const stabilizedEntry = `Stabilized quantum anchor in ${selectedEra.name}`;
+    if (activeRecordId) {
+      setRecords((prev) =>
+        prev.map((r) =>
+          r.id === activeRecordId
+            ? {
+                ...r,
+                editCount: 0,
+                editHistory: [stabilizedEntry]
+              }
+            : r
+        )
+      );
+    }
+    setEditHistory([stabilizedEntry]);
   };
 
   const handleDeleteRecord = (recordId: string) => {
@@ -572,6 +608,21 @@ export default function App() {
           canGenerate={selectedImage !== null}
           modelUsed={generationModelUsed}
         />
+
+        {/* Dynamic Temporal Stability & Drift Meter (Recharts Circular Progress) */}
+        {generatedImage && (
+          <TemporalDriftMeter
+            editCount={records.find((r) => r.id === activeRecordId)?.editCount ?? Math.max(0, editHistory.length - 1)}
+            editHistory={records.find((r) => r.id === activeRecordId)?.editHistory ?? editHistory}
+            eraName={selectedEra.name}
+            portraitLabel={
+              records.find((r) => r.id === activeRecordId)
+                ? `${selectedEra.name} (${selectedEra.displayYear})`
+                : `${selectedEra.name}`
+            }
+            onRecalibrate={handleRecalibrateStability}
+          />
+        )}
 
         {/* 4. Step 4: Text Prompt Editor with gemini-nano-banana-2.1 */}
         {generatedImage && (

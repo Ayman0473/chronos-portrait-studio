@@ -45,6 +45,8 @@ export interface TimeTravelRecord {
   customPrompt?: string;
   lore: string;
   analysis?: FaceAnalysis;
+  editCount?: number;
+  editHistory?: string[];
 }
 
 export interface PromptBuildOptions {
