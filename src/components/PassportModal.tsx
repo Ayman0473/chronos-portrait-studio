@@ -135,7 +135,7 @@ export const PassportModal: React.FC<PassportModalProps> = ({
           {/* Footer Clearance */}
           <div className="pt-3 border-t border-amber-900/30 flex items-center justify-between text-[10px] font-mono text-slate-500">
             <span>Continuum Harmonic: Verified 0.00 Paradox Risk</span>
-            <span>Synthesized via Gemini Multimodal Studio</span>
+            <span>Synthesized via Chronos Temporal Studio</span>
           </div>
         </div>
       </div>

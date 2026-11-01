@@ -44,7 +44,7 @@ export const TimeTravelCanvas: React.FC<TimeTravelCanvasProps> = ({
   onGenerate,
   onOpenPassport,
   canGenerate,
-  modelUsed = 'gemini-nano-banana-2.1',
+  modelUsed = 'Chronos Diffusion Engine',
   subjectName
 }) => {
   const [sliderPos, setSliderPos] = useState(50);
@@ -368,7 +368,7 @@ export const TimeTravelCanvas: React.FC<TimeTravelCanvasProps> = ({
               Materializing in {era.name} ({era.displayYear})...
             </p>
             <p className="text-xs text-slate-400 max-w-sm mt-3 font-mono-code leading-relaxed">
-              Weaving authentic {era.artStyle} and period garments while locking facial biometrics with gemini-nano-banana-2.1.
+              Weaving authentic {era.artStyle} and period garments while locking facial biometrics with the Chronos Temporal Synthesis Engine.
             </p>
           </div>
         ) : generatedImage ? (

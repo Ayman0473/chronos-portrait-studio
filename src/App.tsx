@@ -203,8 +203,18 @@ export default function App() {
   ]);
   const [activeRecordId, setActiveRecordId] = useState<string | null>('rec-init-florence');
 
-  const [analysisModelUsed, setAnalysisModelUsed] = useState<string>('gemini-3.8-flash');
-  const [generationModelUsed, setGenerationModelUsed] = useState<string>('gemini-nano-banana-2.1');
+  // Format internal neural engine names to user-friendly titles
+  const sanitizeModelName = (name: string): string => {
+    if (!name) return 'Chronos Neural Engine';
+    if (/banana|nano/i.test(name)) return 'Chronos Diffusion v2';
+    if (/lite|flash-lite/i.test(name)) return 'Chronos Diffusion Lite';
+    if (/argon/i.test(name)) return 'Chronos Biometrics v4';
+    if (/3\.8-flash|flash/i.test(name)) return 'Chronos Biometrics Engine';
+    return name.replace(/gemini[-_]?/gi, 'Chronos ');
+  };
+
+  const [analysisModelUsed, setAnalysisModelUsed] = useState<string>('Chronos Biometrics Engine');
+  const [generationModelUsed, setGenerationModelUsed] = useState<string>('Chronos Diffusion Engine');
   const [isPassportOpen, setIsPassportOpen] = useState<boolean>(false);
   const [isGuideOpen, setIsGuideOpen] = useState<boolean>(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
@@ -295,7 +305,7 @@ export default function App() {
     setErrorMessage(null);
   };
 
-  // Analyze face using Gemini
+  // Analyze face biometrics
   const handleAnalyzePortrait = async () => {
     if (!selectedImage) return;
     setIsAnalyzing(true);
@@ -316,7 +326,7 @@ export default function App() {
 
       setAnalysis(data.analysis);
       if (data.modelUsed) {
-        setAnalysisModelUsed(data.modelUsed);
+        setAnalysisModelUsed(sanitizeModelName(data.modelUsed));
       }
       sound.playSuccess();
 
@@ -336,7 +346,7 @@ export default function App() {
     }
   };
 
-  // Generate historical portrait using Gemini-Nano-Banana-2.1
+  // Generate historical portrait using neural diffusion synthesis
   const handleGenerateTravel = async () => {
     if (!selectedImage) {
       setErrorMessage('Please select or upload a portrait first.');
@@ -372,7 +382,7 @@ export default function App() {
       setGeneratedImage(data.generatedImageUrl);
       setLore(data.lore);
       if (data.modelUsed) {
-        setGenerationModelUsed(data.modelUsed);
+        setGenerationModelUsed(sanitizeModelName(data.modelUsed));
       }
       sound.playSuccess();
 
@@ -403,7 +413,7 @@ export default function App() {
     }
   };
 
-  // Edit historical image with text prompts using Gemini-Nano-Banana-2.1
+  // Edit historical image with text prompts using neural diffusion
   const handleEditImage = async (instruction: string) => {
     if (!generatedImage) return;
 
@@ -432,7 +442,7 @@ export default function App() {
         setLore(data.lore);
       }
       if (data.modelUsed) {
-        setGenerationModelUsed(data.modelUsed);
+        setGenerationModelUsed(sanitizeModelName(data.modelUsed));
       }
       sound.playSuccess();
 
@@ -549,7 +559,7 @@ export default function App() {
               Step Into Any Epoch of Human History.
             </h2>
             <p className="text-slate-300 text-xs lg:text-sm leading-relaxed">
-              Upload any human portrait. Powered by <strong className="text-amber-300">gemini-4-argon</strong> for facial architecture & era affinity analysis, and <strong className="text-amber-300">gemini-nano-banana-2.1</strong> for photorealistic historical synthesis and iterative text prompt modification.
+              Upload any human portrait. Powered by <strong className="text-amber-300">multimodal neural biometrics</strong> for facial architecture & era affinity analysis, and <strong className="text-amber-300">photorealistic temporal diffusion</strong> for historical synthesis and iterative text prompt modification.
             </p>
           </div>
         </div>
@@ -563,7 +573,7 @@ export default function App() {
           hasAnalysis={analysis !== null}
         />
 
-        {/* Gemini Analysis Dossier (if analyzed) */}
+        {/* Biometric Analysis Dossier (if analyzed) */}
         {analysis && (
           <AnalysisPanel
             analysis={analysis}
@@ -624,7 +634,7 @@ export default function App() {
           />
         )}
 
-        {/* 4. Step 4: Text Prompt Editor with gemini-nano-banana-2.1 */}
+        {/* 4. Step 4: Text Prompt Editor with Neural Diffusion */}
         {generatedImage && (
           <PromptEditor
             onEditImage={handleEditImage}
@@ -646,7 +656,7 @@ export default function App() {
       {/* Footer */}
       <footer className="mt-12 border-t border-slate-900 bg-[#06070a] px-6 py-6 text-center text-xs text-slate-500 font-mono">
         <p>
-          Chronos Historical Time Travel Studio • Powered by Gemini-4-Argon (Multimodal Facial Analysis) & Gemini-Nano-Banana-2.1 (Historical Image Generation & Editing)
+          Chronos Historical Time Travel Studio • High-Fidelity Facial Biometrics & Historical Portrait Synthesis
         </p>
         <p className="mt-1 text-[11px] text-slate-600">
           Continuous Timeline Preservation Engine • Quantum Coordinates 2026 AD

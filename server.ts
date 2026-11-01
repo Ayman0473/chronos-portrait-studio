@@ -15,7 +15,7 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 // Increase JSON payload limit to handle base64 images
 app.use(express.json({ limit: '25mb' }));
 
-// Initialize Google GenAI client (Server-side only)
+// Initialize GenAI multimodal client (Server-side only)
 const apiKey = process.env.GEMINI_API_KEY || '';
 const ai = new GoogleGenAI({
   apiKey: apiKey,
@@ -96,7 +96,7 @@ app.get('/api/eras', (_req: Request, res: Response) => {
   });
 });
 
-// POST /api/analyze-portrait - Analyze human photo with Gemini
+// POST /api/analyze-portrait - Analyze human photo with multimodal biometrics
 app.post('/api/analyze-portrait', async (req: Request, res: Response) => {
   try {
     const { imageUri } = req.body;
@@ -119,7 +119,7 @@ Provide your response strictly in the configured JSON format.`;
     let parsedResult = null;
     let modelUsed = 'gemini-3.8-flash';
 
-    // Attempt gemini-4-argon if quota has not previously returned 429
+    // Attempt primary biometrics model if quota has not previously returned 429
     if (isArgonQuotaAvailable) {
       try {
         const response = await ai.models.generateContent({
@@ -155,7 +155,7 @@ Provide your response strictly in the configured JSON format.`;
       }
     }
 
-    // Seamless fulfillment with gemini-3.8-flash
+    // Seamless fulfillment with standard biometrics model
     if (!parsedResult) {
       const response = await ai.models.generateContent({
         model: 'gemini-3.8-flash',
@@ -230,7 +230,7 @@ app.post('/api/generate-travel', async (req: Request, res: Response) => {
     let generatedLore = '';
     let modelUsed = 'gemini-3.1-flash-lite-image';
 
-    // Attempt gemini-nano-banana-2.1 if quota is available
+    // Attempt primary image synthesis model if quota is available
     if (isNanoBananaQuotaAvailable) {
       try {
         const response = await ai.models.generateContent({
@@ -267,7 +267,7 @@ app.post('/api/generate-travel', async (req: Request, res: Response) => {
           }
         }
       } catch (nanoError: any) {
-        // Quietly switch to gemini-3.1-flash-lite-image
+        // Quietly switch to standard image synthesis model
         isNanoBananaQuotaAvailable = false;
       }
     }
@@ -360,7 +360,7 @@ app.post('/api/edit-travel', async (req: Request, res: Response) => {
     let updatedLore = '';
     let modelUsed = 'gemini-3.1-flash-lite-image';
 
-    // Attempt gemini-nano-banana-2.1 if quota is available
+    // Attempt primary image synthesis model if quota is available
     if (isNanoBananaQuotaAvailable) {
       try {
         const response = await ai.models.generateContent({
@@ -401,7 +401,7 @@ app.post('/api/edit-travel', async (req: Request, res: Response) => {
       }
     }
 
-    // Fallback to gemini-3.1-flash-lite-image
+    // Fallback to standard image synthesis model
     if (!editedImageUrl) {
       try {
         const fallbackResponse = await ai.models.generateContent({

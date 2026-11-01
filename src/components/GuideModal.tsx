@@ -41,10 +41,10 @@ export const GuideModal: React.FC<GuideModalProps> = ({ isOpen, onClose }) => {
 
             <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 space-y-1.5">
               <div className="flex items-center gap-2 text-emerald-400 font-semibold font-mono text-[11px]">
-                <ShieldCheck className="w-4 h-4" /> 2. Gemini-4-Argon Analysis
+                <ShieldCheck className="w-4 h-4" /> 2. Biometric Facial Architecture Analysis
               </div>
               <p className="text-slate-400">
-                Gemini-4-Argon performs deep facial architecture breakdown, evaluates facial features, and computes compatibility scores across 8 legendary historical epochs.
+                Our multimodal neural biometrics engine performs deep facial architecture breakdown, evaluates key features, and computes affinity compatibility scores across 8 legendary historical epochs.
               </p>
             </div>
 
@@ -62,7 +62,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({ isOpen, onClose }) => {
                 <Wand2 className="w-4 h-4" /> 4. Synthesis & Text Editing
               </div>
               <p className="text-slate-400">
-                Gemini-Nano-Banana-2.1 synthesizes your identity seamlessly into the era. Use natural language text prompts to add props, change weather, or adjust wardrobe.
+                The Chronos Temporal Diffusion Synthesizer weaves your identity seamlessly into the era. Use natural language text prompts to add props, change weather, or adjust wardrobe.
               </p>
             </div>
           </div>

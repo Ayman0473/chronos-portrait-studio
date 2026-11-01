@@ -53,13 +53,13 @@ export const PromptEditor: React.FC<PromptEditorProps> = ({
               4. Refine Historical Image with Text Prompts
             </h2>
             <p className="text-xs text-slate-400">
-              Iteratively edit props, atmosphere, and styling using gemini-nano-banana-2.1
+              Iteratively edit props, atmosphere, and styling with prompt-guided synthesis
             </p>
           </div>
         </div>
 
         <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
-          gemini-nano-banana-2.1
+          Temporal Diffusion Engine
         </span>
       </div>
 

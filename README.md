@@ -4,7 +4,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4.3-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![Recharts](https://img.shields.io/badge/Recharts-3.10-22b5bf?logo=d3.js&logoColor=white)](https://recharts.org/)
-[![Gemini API](https://img.shields.io/badge/Google_Gemini-2.4.0-4285F4?logo=google&logoColor=white)](https://ai.google.dev/)
+[![Neural Diffusion](https://img.shields.io/badge/Neural_Diffusion-Multimodal-4285F4)](https://github.com/your-username/chronos-temporal-studio)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Tests Passing](https://img.shields.io/badge/Tests-23%20Passed-10b981?logo=node.js&logoColor=white)](https://nodejs.org/)
 
@@ -65,7 +65,7 @@
 | **Frontend Framework** | React 19, TypeScript, Vite 8 |
 | **Styling & Design** | Tailwind CSS v4, Lucide Icons, Cinzel & JetBrains Mono Typography |
 | **Data Visualization** | Recharts 3.10 (Circular Progress & Radial Charts) |
-| **AI & Multimodal Models** | Google GenAI SDK (`@google/genai`), Gemini 3.8 Flash, Gemini Nano Banana 2.1 |
+| **AI & Multimodal Models** | Multimodal Biometrics & Temporal Diffusion Synthesis Engines |
 | **Audio Synthesis** | HTML5 Web Audio API (Multi-oscillator sub-bass, harmonic drones, and LFOs) |
 | **Server Runtime** | Node.js, Express, TSX |
 | **Testing** | Node.js Test Runner (`node:test`, `node:assert/strict`) |
@@ -77,7 +77,7 @@
 ### Prerequisites
 - [Node.js](https://nodejs.org/) (version 20.x or higher recommended)
 - [npm](https://www.npmjs.com/) (version 10.x or higher)
-- A Google Gemini API Key ([Get one for free at Google AI Studio](https://aistudio.google.com/app/apikey))
+- An API Key for Neural Synthesis & Biometrics Engine
 
 ### 1. Clone the Repository
 ```bash
@@ -91,7 +91,7 @@ npm install
 ```
 
 ### 3. Configure Environment Variables
-Copy the example environment file and insert your Gemini API key:
+Copy the example environment file and insert your API key:
 ```bash
 cp .env.example .env
 ```
@@ -142,9 +142,9 @@ npm test
 
 ## 📡 API Endpoints
 
-The Express server (`server.ts`) handles Gemini API proxying server-side:
+The Express server (`server.ts`) handles neural synthesis API proxying server-side:
 
-- `POST /api/analyze-portrait`: Submits base64 portrait to Gemini for biometric facial feature breakdown and historical era recommendations.
+- `POST /api/analyze-portrait`: Submits base64 portrait for biometric facial feature breakdown and historical era recommendations.
 - `POST /api/generate-travel`: Synthesizes a new historical portrait for the chosen epoch while preserving facial likeness and applying period art styles.
 - `POST /api/edit-travel`: Applies text-guided prompt modifications to the generated portrait.
 

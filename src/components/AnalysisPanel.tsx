@@ -15,7 +15,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
   analysis,
   onSelectEra,
   selectedEraId,
-  modelUsed = 'gemini-3.8-flash'
+  modelUsed = 'Chronos Biometrics Engine'
 }) => {
   const handlePickEra = (eraId: string) => {
     sound.playTick();
@@ -32,7 +32,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
           </div>
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-wider text-amber-200 font-heading">
-              Gemini Facial & Era Affinity Dossier
+              Temporal Facial & Era Affinity Dossier
             </h2>
             <p className="text-xs text-slate-400">Biometric facial mapping and chronological blend compatibility</p>
           </div>

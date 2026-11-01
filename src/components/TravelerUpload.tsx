@@ -271,7 +271,7 @@ export const TravelerUpload: React.FC<TravelerUploadProps> = ({
             </div>
           </div>
 
-          {/* Analyze Button with Gemini-4-Argon */}
+          {/* Biometric Analysis Button */}
           <div className="mt-4 pt-3 border-t border-slate-800/80">
             <button
               type="button"
@@ -288,17 +288,17 @@ export const TravelerUpload: React.FC<TravelerUploadProps> = ({
               {isAnalyzing ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin text-amber-300" />
-                  <span>Decoding Facial Geometry with Gemini...</span>
+                  <span>Decoding Facial Geometry...</span>
                 </>
               ) : hasAnalysis ? (
                 <>
                   <Sparkles className="w-4 h-4 text-slate-950" />
-                  <span>Re-analyze Facial Traits (Gemini)</span>
+                  <span>Re-analyze Facial Traits</span>
                 </>
               ) : (
                 <>
                   <Sparkles className="w-4 h-4 text-slate-950" />
-                  <span>Analyze Facial Traits & Era Affinity (Gemini)</span>
+                  <span>Analyze Facial Traits & Era Affinity</span>
                 </>
               )}
             </button>
