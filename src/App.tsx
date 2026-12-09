@@ -206,10 +206,12 @@ export default function App() {
   // Format internal neural engine names to user-friendly titles
   const sanitizeModelName = (name: string): string => {
     if (!name) return 'Chronos Neural Engine';
-    if (/banana|nano/i.test(name)) return 'Chronos Diffusion v2';
-    if (/lite|flash-lite/i.test(name)) return 'Chronos Diffusion Lite';
-    if (/argon/i.test(name)) return 'Chronos Biometrics v4';
-    if (/3\.8-flash|flash/i.test(name)) return 'Chronos Biometrics Engine';
+    if (/procedural/i.test(name)) return 'Chronos Procedural Engine';
+    if (/nano-banana-3|banana|nano/i.test(name)) return 'Chronos Diffusion v3';
+    if (/lite-image|flash-lite-image/i.test(name)) return 'Chronos Diffusion Lite';
+    if (/hydrogen/i.test(name)) return 'Chronos Biometrics v4';
+    if (/argon/i.test(name)) return 'Chronos Biometrics Pro';
+    if (/flash-lite|3\.8-flash|flash/i.test(name)) return 'Chronos Biometrics Engine';
     return name.replace(/gemini[-_]?/gi, 'Chronos ');
   };
 
@@ -474,6 +476,7 @@ export default function App() {
   };
 
   const handleSelectRecord = (record: TimeTravelRecord) => {
+    setErrorMessage(null);
     setSelectedEra(record.era);
     sound.updateEraRift(record.era);
     setGeneratedImage(record.generatedImage);

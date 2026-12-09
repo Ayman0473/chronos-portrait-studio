@@ -3,11 +3,15 @@ import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, Type } from '@google/genai';
 import dotenv from 'dotenv';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { HISTORICAL_ERAS } from './src/data/eras.ts';
 import { buildTimeTravelPrompt, buildImageEditPrompt, validateImageDataUri } from './src/utils/timeline.ts';
 import { generateProceduralHistoricalPortrait } from './src/utils/historicalRenderer.ts';
 
 dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
@@ -28,7 +32,6 @@ const ai = new GoogleGenAI({
 
 // Dynamic quota trackers: if a paid-only model returns 429 (limit: 0 on free tier),
 // we dynamically switch to the standard tier model without logging verbose errors to stderr.
-let isArgonQuotaAvailable = true;
 let isNanoBananaQuotaAvailable = true;
 
 // Shared schema for facial analysis
@@ -99,6 +102,10 @@ app.get('/api/eras', (_req: Request, res: Response) => {
 // POST /api/analyze-portrait - Analyze human photo with multimodal biometrics
 app.post('/api/analyze-portrait', async (req: Request, res: Response) => {
   try {
+    if (!apiKey) {
+      return res.status(500).json({ error: 'API key is not configured. Please check Settings > Secrets.' });
+    }
+
     const { imageUri } = req.body;
     if (!imageUri) {
       return res.status(400).json({ error: 'Missing imageUri parameter' });
@@ -109,21 +116,29 @@ app.post('/api/analyze-portrait', async (req: Request, res: Response) => {
       return res.status(400).json({ error: validation.error || 'Invalid image format' });
     }
 
-    const systemPrompt = `You are Chronos, an expert historical physiognomist and temporal archaeologist. 
+    const validEraIds = HISTORICAL_ERAS.map((e) => e.id);
+    const eraListForPrompt = HISTORICAL_ERAS.map((e) => `- "${e.id}": ${e.name} (${e.displayYear})`).join('\n');
+
+    const systemPrompt = `You are Chronos, an expert historical physiognomist and temporal archaeologist.
 Analyze the provided human portrait with deep precision. Determine their key facial characteristics (bone structure, hair, eyes, expression, facial proportions, natural complexion) and evaluate how they would naturally blend into different historical eras.
-Recommend the top historical eras for this specific individual where they would look most authentic, suggest authentic historical roles, period wardrobe, and create a temporal lore profile.`;
+Recommend the top 3 historical eras from ONLY this exact list (use the exact eraId string):
+${eraListForPrompt}
+Suggest authentic historical roles, period wardrobe, and create a temporal lore profile.`;
 
     const analysisPrompt = `Analyze this person's portrait for historical time travel.
-Provide your response strictly in the configured JSON format.`;
+Provide your response strictly in the configured JSON format. Only use eraId values from the provided list.`;
 
     let parsedResult = null;
-    let modelUsed = 'gemini-3.8-flash';
+    let modelUsed = 'gemini-4-hydrogen';
 
-    // Attempt primary biometrics model if quota has not previously returned 429
-    if (isArgonQuotaAvailable) {
+    // Primary active multimodal model: gemini-4-hydrogen, fallback to gemini-3.1-flash-lite
+    const candidateModels = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+    let lastError: any = null;
+
+    for (const model of candidateModels) {
       try {
         const response = await ai.models.generateContent({
-          model: 'gemini-4-argon',
+          model,
           contents: {
             parts: [
               {
@@ -146,46 +161,30 @@ Provide your response strictly in the configured JSON format.`;
         if (response.text) {
           parsedResult = safeParseJson(response.text);
           if (parsedResult) {
-            modelUsed = 'gemini-4-argon';
+            modelUsed = model;
+            break;
           }
         }
-      } catch (argonError: any) {
-        // Quietly mark argon quota as unavailable without logging raw ApiError to stderr
-        isArgonQuotaAvailable = false;
+      } catch (err: any) {
+        lastError = err;
       }
     }
 
-    // Seamless fulfillment with standard biometrics model
     if (!parsedResult) {
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
-        contents: {
-          parts: [
-            {
-              inlineData: {
-                mimeType: validation.mimeType,
-                data: validation.base64Data,
-              },
-            },
-            {
-              text: `${systemPrompt}\n\n${analysisPrompt}`,
-            },
-          ],
-        },
-        config: {
-          responseMimeType: 'application/json',
-          responseSchema: analysisSchema,
-        },
+      throw new Error(lastError?.message || 'Could not parse facial analysis output');
+    }
+
+    // Ensure recommendedEras map to valid HISTORICAL_ERAS IDs
+    if (Array.isArray(parsedResult.recommendedEras)) {
+      parsedResult.recommendedEras = parsedResult.recommendedEras.map((rec: any, idx: number) => {
+        const matched = validEraIds.includes(rec?.eraId)
+          ? rec.eraId
+          : validEraIds[idx % validEraIds.length];
+        return {
+          ...rec,
+          eraId: matched,
+        };
       });
-
-      if (response.text) {
-        parsedResult = safeParseJson(response.text);
-      }
-      modelUsed = 'gemini-3.8-flash';
-    }
-
-    if (!parsedResult) {
-      throw new Error('Could not parse facial analysis output');
     }
 
     res.json({
@@ -230,11 +229,11 @@ app.post('/api/generate-travel', async (req: Request, res: Response) => {
     let generatedLore = '';
     let modelUsed = 'gemini-3.1-flash-lite-image';
 
-    // Attempt primary image synthesis model if quota is available
+    // Attempt high-quality image synthesis model if paid quota is available
     if (isNanoBananaQuotaAvailable) {
       try {
         const response = await ai.models.generateContent({
-          model: 'gemini-nano-banana-2.1',
+          model: 'gemini-nano-banana-3',
           contents: {
             parts: [
               {
@@ -258,16 +257,17 @@ app.post('/api/generate-travel', async (req: Request, res: Response) => {
 
         const parts = response.candidates?.[0]?.content?.parts || [];
         for (const part of parts) {
+          if (part.thought) continue;
           if (part.inlineData && part.inlineData.data) {
             const mime = part.inlineData.mimeType || 'image/png';
             generatedImageUrl = `data:${mime};base64,${part.inlineData.data}`;
-            modelUsed = 'gemini-nano-banana-2.1';
+            modelUsed = 'gemini-nano-banana-3';
           } else if (part.text) {
             generatedLore += part.text;
           }
         }
       } catch (nanoError: any) {
-        // Quietly switch to standard image synthesis model
+        // Quietly switch to standard image synthesis model on quota/model errors
         isNanoBananaQuotaAvailable = false;
       }
     }
@@ -299,6 +299,7 @@ app.post('/api/generate-travel', async (req: Request, res: Response) => {
 
         const fallbackParts = fallbackResponse.candidates?.[0]?.content?.parts || [];
         for (const part of fallbackParts) {
+          if (part.thought) continue;
           if (part.inlineData && part.inlineData.data) {
             const mime = part.inlineData.mimeType || 'image/png';
             generatedImageUrl = `data:${mime};base64,${part.inlineData.data}`;
@@ -360,11 +361,11 @@ app.post('/api/edit-travel', async (req: Request, res: Response) => {
     let updatedLore = '';
     let modelUsed = 'gemini-3.1-flash-lite-image';
 
-    // Attempt primary image synthesis model if quota is available
+    // Attempt high-quality image synthesis model if paid quota is available
     if (isNanoBananaQuotaAvailable) {
       try {
         const response = await ai.models.generateContent({
-          model: 'gemini-nano-banana-2.1',
+          model: 'gemini-nano-banana-3',
           contents: {
             parts: [
               {
@@ -388,10 +389,11 @@ app.post('/api/edit-travel', async (req: Request, res: Response) => {
 
         const parts = response.candidates?.[0]?.content?.parts || [];
         for (const part of parts) {
+          if (part.thought) continue;
           if (part.inlineData && part.inlineData.data) {
             const mime = part.inlineData.mimeType || 'image/png';
             editedImageUrl = `data:${mime};base64,${part.inlineData.data}`;
-            modelUsed = 'gemini-nano-banana-2.1';
+            modelUsed = 'gemini-nano-banana-3';
           } else if (part.text) {
             updatedLore += part.text;
           }
@@ -423,6 +425,7 @@ app.post('/api/edit-travel', async (req: Request, res: Response) => {
 
         const fallbackParts = fallbackResponse.candidates?.[0]?.content?.parts || [];
         for (const part of fallbackParts) {
+          if (part.thought) continue;
           if (part.inlineData && part.inlineData.data) {
             const mime = part.inlineData.mimeType || 'image/png';
             editedImageUrl = `data:${mime};base64,${part.inlineData.data}`;

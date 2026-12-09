@@ -377,8 +377,12 @@ export const TimeTravelCanvas: React.FC<TimeTravelCanvasProps> = ({
             <div
               className="relative w-full h-full cursor-ew-resize overflow-hidden"
               onMouseMove={(e) => isDraggingSlider && handleSliderMove(e)}
-              onMouseDown={() => setIsDraggingSlider(true)}
+              onMouseDown={(e) => {
+                setIsDraggingSlider(true);
+                handleSliderMove(e);
+              }}
               onMouseUp={() => setIsDraggingSlider(false)}
+              onMouseLeave={() => setIsDraggingSlider(false)}
               onTouchMove={handleSliderMove}
               onClick={handleSliderMove}
             >
@@ -390,22 +394,29 @@ export const TimeTravelCanvas: React.FC<TimeTravelCanvasProps> = ({
                 className="absolute inset-0 w-full h-full object-cover"
               />
 
-              {/* Original Portrait (Clipped Foreground) */}
+              {/* Original Portrait (Clipped Foreground without squashing) */}
               <div
-                className="absolute inset-y-0 left-0 overflow-hidden border-r-2 border-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.8)]"
-                style={{ width: `${sliderPos}%` }}
+                className="absolute inset-0 overflow-hidden"
+                style={{
+                  clipPath: `polygon(0 0, ${sliderPos}% 0, ${sliderPos}% 100%, 0 100%)`
+                }}
               >
                 <img
                   src={originalImage}
                   alt="Original portrait"
                   referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover max-w-none"
-                  style={{ width: '100%', height: '100%', minWidth: '100%' }}
+                  className="absolute inset-0 w-full h-full object-cover"
                 />
                 <div className="absolute top-3 left-3 px-2 py-0.5 rounded bg-black/75 backdrop-blur-sm text-[10px] font-mono text-slate-300 border border-slate-700">
                   ORIGINAL 2026
                 </div>
               </div>
+
+              {/* Slider Divider Line */}
+              <div
+                className="absolute top-0 bottom-0 w-0.5 bg-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.8)] pointer-events-none"
+                style={{ left: `${sliderPos}%` }}
+              />
 
               {/* Slider Handle */}
               <div

@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { Upload, Camera, Sparkles, User, RefreshCw, CheckCircle2 } from 'lucide-react';
+import React, { useRef, useState, useEffect } from 'react';
+import { Upload, Camera, Sparkles, User, RefreshCw, CheckCircle2, AlertCircle, X } from 'lucide-react';
 import { SAMPLE_PORTRAITS, SamplePortrait } from '../data/samplePortraits.ts';
 import { sound } from '../utils/audio.ts';
 
@@ -22,7 +22,18 @@ export const TravelerUpload: React.FC<TravelerUploadProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [activeSampleId, setActiveSampleId] = useState<string>('traveler-alex');
   const [cameraActive, setCameraActive] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+    };
+  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -32,8 +43,9 @@ export const TravelerUpload: React.FC<TravelerUploadProps> = ({
   };
 
   const processFile = (file: File) => {
+    setUploadError(null);
     if (!file.type.startsWith('image/')) {
-      alert('Please select an image file (PNG, JPEG, WebP).');
+      setUploadError('Please select a valid image file (PNG, JPEG, or WebP).');
       return;
     }
     const reader = new FileReader();
@@ -57,22 +69,25 @@ export const TravelerUpload: React.FC<TravelerUploadProps> = ({
   };
 
   const handleSelectSample = (sample: SamplePortrait) => {
+    setUploadError(null);
     sound.playTick();
     setActiveSampleId(sample.id);
     onImageSelected(sample.imageDataUri, sample);
   };
 
   const startCamera = async () => {
+    setUploadError(null);
     try {
       setCameraActive(true);
       const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 640, facingMode: 'user' } });
+      streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
       }
     } catch (err) {
       console.error('Camera access denied or unavailable', err);
       setCameraActive(false);
-      alert('Could not open camera. Please use file upload or preset travelers.');
+      setUploadError('Could not access camera. Please use file upload or select a preset traveler.');
     }
   };
 
@@ -94,9 +109,11 @@ export const TravelerUpload: React.FC<TravelerUploadProps> = ({
   };
 
   const stopCamera = () => {
-    if (videoRef.current && videoRef.current.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach((track) => track.stop());
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
     setCameraActive(false);
@@ -126,6 +143,23 @@ export const TravelerUpload: React.FC<TravelerUploadProps> = ({
           </span>
         )}
       </div>
+
+      {uploadError && (
+        <div className="mb-4 p-2.5 rounded-xl bg-red-950/60 border border-red-800/70 text-red-200 text-xs flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span>{uploadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setUploadError(null)}
+            className="p-0.5 hover:bg-red-900 rounded"
+            aria-label="Dismiss upload error"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
         {/* Left: Image Preview & Uploader */}

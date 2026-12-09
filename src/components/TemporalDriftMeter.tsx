@@ -104,7 +104,7 @@ export const TemporalDriftMeter: React.FC<TemporalDriftMeterProps> = ({
 
         {/* Mini circular gauge */}
         <div className="w-12 h-12 relative flex items-center justify-center shrink-0">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" minWidth={48} minHeight={48}>
             <RadialBarChart
               cx="50%"
               cy="50%"
@@ -207,7 +207,7 @@ export const TemporalDriftMeter: React.FC<TemporalDriftMeterProps> = ({
         <div className="md:col-span-5 flex flex-col items-center justify-center">
           <div className="w-48 h-48 relative flex items-center justify-center">
             {/* Circular Recharts RadialBarChart */}
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" minWidth={160} minHeight={160}>
               <RadialBarChart
                 cx="50%"
                 cy="50%"
@@ -372,7 +372,7 @@ export const TemporalDriftMeter: React.FC<TemporalDriftMeterProps> = ({
                     </span>
                     <span className="truncate flex-1">{item}</span>
                     <span className="text-[9px] shrink-0 text-amber-400/80">
-                      {idx === 0 ? '100% anchor' : `-${Math.round((100 - calculateTemporalStability(idx).stabilityPercent))} %`}
+                      {idx === 0 ? '100% anchor' : `-${Math.round(100 - calculateTemporalStability(idx).stabilityPercent)}%`}
                     </span>
                   </div>
                 ))}

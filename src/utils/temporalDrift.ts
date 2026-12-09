@@ -52,7 +52,6 @@ export function calculateTemporalStability(editCount: number): TemporalStability
     riskLevel = 'optimal';
     statusLabel = 'Coherent State';
     statusDescription = 'Minor localized wave flutter. Timeline remains securely tethered to prime epoch.';
-    primaryColor: '#10b981'; // emerald-500
     primaryColor = '#10b981';
     glowColor = 'rgba(16, 185, 129, 0.4)';
   } else if (stabilityPercent >= 70) {

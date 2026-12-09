@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   Download,
   Eye,
@@ -44,7 +44,23 @@ export const TimelineComparisonCard: React.FC<TimelineComparisonCardProps> = ({
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
   const sliderContainerRef = useRef<HTMLDivElement>(null);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
   const stability = calculateTemporalStability(record.editCount || 0);
+
+  useEffect(() => {
+    setCardMode(initialLayoutMode);
+  }, [initialLayoutMode]);
+
+  useEffect(() => {
+    if (!showExportMenu) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setShowExportMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showExportMenu]);
 
   const handleDownload = async (format: ExportFormat) => {
     setIsExporting(true);
@@ -223,7 +239,7 @@ export const TimelineComparisonCard: React.FC<TimelineComparisonCardProps> = ({
           </button>
 
           {/* High-Quality Download Menu */}
-          <div className="relative">
+          <div className="relative" ref={exportMenuRef}>
             <button
               type="button"
               onClick={() => {
